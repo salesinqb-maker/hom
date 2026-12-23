@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOM Clan Tracker</title>
+<style>
+  :root {
+    --bg:#0d0f14; --card:#161a22; --card2:#1c212c; --line:#262d3a;
+    --gold:#d4a941; --gold2:#b8860b; --blue:#5b8db8; --txt:#e8e6e1; --mut:#8b93a3;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--txt); font-family:'Liberation Sans',Helvetica,Arial,sans-serif; padding:28px 20px 60px; }
+  .wrap { max-width:980px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:22px; flex-wrap:wrap; gap:12px; }
+  .hbrand { display:flex; align-items:center; gap:14px; }
+  .hbrand img { height:58px; width:auto; filter:drop-shadow(0 0 10px rgba(212,169,65,.25)); }
+  h1 { font-size:26px; letter-spacing:.5px; }
+  h1 em { color:var(--gold); font-style:normal; }
+  .meta { color:var(--mut); font-size:12px; text-align:right; line-height:1.5; }
+  .meta .fresh { color:var(--gold); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:26px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+  .card .v { font-size:24px; font-weight:700; color:var(--gold); }
+  .card .s { color:var(--mut); font-size:11px; margin-top:4px; }
+  .card .s.up { color:#7fb069; }
+  .card .s.down { color:#d16666; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:1.5px; color:var(--gold2); margin:26px 0 12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:760px){ .grid2{ grid-template-columns:1fr; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .row { display:flex; align-items:center; gap:10px; margin-bottom:9px; font-size:13px; }
+  .row .rank { width:22px; color:var(--mut); font-weight:700; text-align:right; }
+  .row .name { width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar { flex:1; height:16px; background:var(--card2); border-radius:4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--gold2),var(--gold)); border-radius:4px; }
+  .row .val { width:96px; text-align:right; color:var(--mut); font-size:12px; white-space:nowrap; }
+  .row .val b { color:var(--txt); }
+  /* weekly chart: bars + chest line */
+  .chart { position:relative; }
+  .weekly { display:flex; align-items:flex-end; gap:8px; height:150px; padding:24px 4px 0; }
+  .weekly .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; gap:6px; }
+  .weekly .col i { width:100%; max-width:34px; background:linear-gradient(180deg,var(--gold),var(--gold2)); border-radius:3px 3px 0 0; min-height:2px; }
+  .weekly .col b { font-size:10px; color:var(--txt); }
+  .weekly .col span { font-size:10px; color:var(--mut); }
+  .line-svg { width:100%; height:30px; display:block; margin-top:2px; }
+  .legend { display:flex; gap:16px; margin-bottom:6px; font-size:11px; color:var(--mut); }
+  .legend i { display:inline-block; width:12px; height:3px; vertical-align:middle; margin-right:5px; }
+  /* per-category table */
+  .cattab { overflow-x:auto; }
+  table.cat { width:100%; border-collapse:collapse; font-size:12px; min-width:640px; }
+  table.cat th { background:var(--card2); color:var(--gold); text-transform:uppercase; font-size:11px; letter-spacing:1px; padding:8px; text-align:left; border-bottom:1px solid var(--line); }
+  table.cat td { padding:6px 8px; border-bottom:1px solid var(--line); color:var(--mut); }
+  table.cat td b { color:var(--txt); font-weight:600; }
+  table.cat td .n { color:var(--gold); font-weight:700; }
+  table.cat tr:hover td { background:var(--card2); }
+  /* leaderboard table */
+  .lb-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+  .lb-head input { background:var(--card2); border:1px solid var(--line); border-radius:8px; color:var(--txt); padding:7px 12px; font-size:13px; width:100%; max-width:240px; outline:none; }
+  .lb-head input:focus { border-color:var(--gold2); }
+  .lb-head .cnt { color:var(--mut); font-size:11px; }
+  .lb-scroll { overflow-y:auto; max-height:430px; border:1px solid var(--line); border-radius:8px; -webkit-overflow-scrolling:touch; }
+  table.lb { width:100%; border-collapse:collapse; font-size:13px; }
+  table.lb thead th { position:sticky; top:0; background:var(--card); z-index:1; }
+  table.lb th { text-align:left; color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:1px; padding:8px; border-bottom:1px solid var(--line); }
+  table.lb th.num, table.lb td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  table.lb td { padding:7px 8px; border-bottom:1px solid var(--line); }
+  table.lb tr:hover td { background:var(--card2); }
+  table.lb td.rank { color:var(--mut); font-weight:700; width:34px; }
+  table.lb td.pts { color:var(--gold); font-weight:700; }
+  table.lb td.ch { color:var(--txt); }
+  .hidden { display:none; }
+  @media (max-width:520px){
+    body { padding:18px 10px 50px; }
+    .lb-scroll { max-height:340px; }
+    .lb-head input { max-width:none; }
+    .weekly .col i { max-width:24px; }
+  }
+  /* weekly matrix table */
+  .mx-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table.mx { border-collapse:collapse; font-size:12px; min-width:860px; width:100%; }
+  table.mx th, table.mx td { padding:5px 7px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.mx th { color:var(--mut); font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; }
+  table.mx thead th { position:sticky; top:0; background:var(--card); z-index:2; }
+  table.mx thead th.grpH { background:var(--card2); color:var(--gold2); }
+  table.mx thead th.grHP { background:rgba(212,169,65,.16); color:var(--gold); }
+  table.mx thead th.grHC { background:rgba(91,141,184,.16); color:#7fb0d8; }
+  table.mx thead th.grHU { background:rgba(239,123,114,.14); color:#ef7b72; }
+  /* Sortable week columns: the caret is drawn by CSS so the cell content stays the label. */
+  table.mx thead th.srt { cursor:pointer; user-select:none; }
+  table.mx thead th.srt:hover { background:var(--card2); color:var(--txt); }
+  table.mx thead th.srt:focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
+  table.mx thead th.srt::after { content:''; display:inline-block; width:0.8em; color:var(--gold); }
+  table.mx thead th.srt.on-asc::after { content:'\25B2'; }
+  table.mx thead th.srt.on-desc::after { content:'\25BC'; }
+  table.mx tbody td.mvd { animation: mvdFlash .55s ease-out; }
+  /* Under the weekly target. Red text plus a faint wash: legible at a glance in a dense table,
+     and still readable for the red-green colour-blind because the weight changes too. */
+  table.mx td.under { color:#ef7b72; font-weight:700; background:rgba(239,123,114,.10); }
+  table.mx td.none { color:var(--mut); }
+  table.mx td.under-count { font-variant-numeric:tabular-nums; text-align:right; font-weight:700; }
+  table.mx td.under-count.hit { color:#ef7b72; }
+  table.mx td.under-count.clean { color:#79c98a; }
+  @keyframes mvdFlash { from { background:rgba(212,169,65,.22); } to { background:transparent; } }
+  table.mx td:first-child, table.mx th:first-child { position:sticky; left:0; background:var(--card); z-index:3; }
+  table.mx td.nm { color:var(--txt); font-weight:600; white-space:nowrap; min-width:130px; }
+  table.mx td.pts { font-variant-numeric:tabular-nums; text-align:right; color:var(--gold); }
+  table.mx td.chs { font-variant-numeric:tabular-nums; text-align:right; color:#7fb0d8; }
+  table.mx tr:hover td { background:var(--card2); }
+  table.mx tr:hover td:first-child { background:var(--card2); }
+  .gcard { display:flex; justify-content:space-between; align-items:center; background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:8px; }
+  .gcard .g { font-weight:700; font-size:15px; }
+  .gcard .n { font-size:20px; font-weight:700; color:var(--gold); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:3px 10px; font-size:11px; color:var(--mut); }
+  footer { margin-top:30px; color:var(--mut); font-size:11px; text-align:center; line-height:1.6; }
+  .tag { display:inline-block; background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:2px 10px; font-size:11px; color:var(--gold); margin-right:6px; }
+  /* section head: title on the left, per-table Excel export on the right */
+  .sec { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .sec h2 { margin:26px 0 12px; }
+  .xbtn { background:var(--card2); border:1px solid var(--line); color:var(--gold); font:inherit; font-size:11px;
+          letter-spacing:.6px; text-transform:uppercase; padding:6px 12px; border-radius:8px; cursor:pointer;
+          white-space:nowrap; }
+  .xbtn:hover { border-color:var(--gold2); background:#222836; }
+  .xbtn:active { transform:translateY(1px); }
+  .xbtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  /* event insights: one pill per event, same table skin as the weekly matrix */
+  .ev-pills { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .ev-pill { background:var(--card2); border:1px solid var(--line); color:var(--mut); border-radius:16px;
+             padding:5px 12px; font:inherit; font-size:12px; cursor:pointer; display:flex; gap:7px; align-items:baseline; }
+  .ev-pill b { color:var(--txt); font-weight:600; }
+  .ev-pill i { color:var(--mut); font-size:10.5px; font-style:normal; font-variant-numeric:tabular-nums; }
+  .ev-pill:hover { border-color:var(--gold2); color:var(--txt); }
+  .ev-pill.on { background:rgba(212,169,65,.14); border-color:var(--gold2); color:var(--gold); }
+  .ev-pill.on b, .ev-pill.on i { color:var(--gold); }
+  .ev-stats { display:flex; flex-wrap:wrap; gap:6px 20px; margin-bottom:10px; font-size:12px; color:var(--mut); }
+  .ev-stats b { color:var(--txt); font-size:14px; font-weight:700; }
+  .ev-note { color:var(--mut); font-size:11.5px; margin:8px 0 0; }
+  .ev-absent { margin-top:12px; }
+  .ev-absent .chips { margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hbrand">
+      <img src="__LOGO__" alt="clan logo">
+      <h1>HOM <em>·</em> Clan Tracker</h1>
+    </div>
+    <div class="meta">Data through <b id="gen"></b> · Week <b id="wk"></b><br><span class="fresh" id="upd"></span></div>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="k">Points — this week</div><div class="v" id="cPw"></div><div class="s" id="sPw"></div></div>
+    <div class="card"><div class="k">Chests — this week</div><div class="v" id="cCw"></div><div class="s">valid entries</div></div>
+    <div class="card"><div class="k">Active — this week</div><div class="v" id="cA"></div><div class="s">players in the log</div></div>
+    <div class="card"><div class="k">Forecast — this week</div><div class="v" id="cPrev"></div><div class="s" id="sPrev"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Weekly Points — last 8 weeks</h2>
+      <div class="weekly" id="perfP"></div>
+    </div>
+    <div class="panel">
+      <h2>Weekly Chests — last 8 weeks</h2>
+      <div class="weekly" id="perfC"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="sec">
+      <h2>This Week — per Category Top 5</h2>
+      <button class="xbtn" data-xls="cattab" data-sheet="Category top 5" data-stem="category-top5">⤓ Excel</button>
+    </div>
+    <div class="cattab" id="cattab"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="sec">
+      <h2>Leaderboard — 2-week roster · current week points</h2>
+      <button class="xbtn" data-xls="lb" data-sheet="Leaderboard" data-stem="leaderboard">⤓ Excel</button>
+    </div>
+    <div class="lb-head">
+      <input id="lbSearch" type="text" placeholder="🔍 Search player…" oninput="filterLB(this.value)">
+      <span class="cnt" id="lbCnt"></span>
+    </div>
+    <div class="lb-scroll"><table class="lb" id="lb"></table></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="sec">
+      <h2>Weekly Performance — prior weeks (2-week roster)</h2>
+      <button class="xbtn" data-xls="mx" data-sheet="Weekly matrix" data-stem="weekly-matrix">⤓ Excel</button>
+    </div>
+    <p class="hint" style="color:var(--mut);font-size:11.5px;margin:-4px 0 8px">
+      Click any week under Points or Chest Count to sort — again to reverse, a third time for roster order.
+      <b style="color:#ef7b72">Red</b> is below the clan target of 8,000 points in that week — the week in
+      progress fills in as it runs. <b>Weeks under</b> counts completed weeks only.
+    </p>
+    <div class="mx-scroll"><table class="mx" id="mx"></table></div>
+  </div>
+
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <h2>Chest Types — this week</h2>
+      <div id="types"></div>
+    </div>
+    <div class="panel">
+      <h2>G Levels — active roster</h2>
+      <div id="gdist"></div>
+      <h2 style="margin-top:18px">Unknown (XXX) — list</h2>
+      <div class="chips" id="unknowns"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px" id="evPanel">
+    <div class="sec">
+      <h2>Event Insights</h2>
+      <button class="xbtn" data-xls="evt">⤓ Excel</button>
+    </div>
+    <div class="ev-pills" id="evPills"></div>
+    <div class="ev-stats" id="evStats"></div>
+    <div class="mx-scroll"><table class="mx" id="evt"></table></div>
+    <p class="ev-note" id="evNote"></p>
+    <div class="ev-absent" id="evAbsent"></div>
+  </div>
+
+  <footer>
+    <span class="tag">8-week trend</span><span class="tag">2-week roster</span><span class="tag">event insights</span><span class="tag">excel export</span><span class="tag">weekly refresh</span><br>
+    HOM Clan Tracker · light static build · no database
+  </footer>
+</div>
+<script>
+const D = __DATA__;
+const fmt = n => n.toLocaleString('en-US');
+document.getElementById('gen').textContent = D.generated;
+document.getElementById('wk').textContent = D.last_week;
+// "Last updated Xh ago" — anchored to the data's last timestamp, shown in GMT-6
+(function () {
+  const gen = new Date(D.generated + 'T00:00:00Z');
+  const anchor = gen.getTime() + 86400000; // end of the data day
+  const h = Math.max(0, Math.floor((Date.now() - anchor) / 3600000));
+  const hh = h < 1 ? 'under 1h' : (h < 24 ? h + 'h' : Math.floor(h / 24) + 'd ' + (h % 24) + 'h');
+  document.getElementById('upd').textContent = `Last updated ${hh} ago · ${D.generated} (GMT-6)`;
+})();
+document.getElementById('cPw').textContent = fmt(D.stats.points);
+document.getElementById('cCw').textContent = fmt(D.stats.chests);
+document.getElementById('cA').textContent = D.stats.active;
+document.getElementById('sPw').textContent = `${D.stats.elapsed} day(s) of data`;
+document.getElementById('cPrev').textContent = fmt(D.stats.forecast);
+const fd = D.stats.fdelta;
+document.getElementById('sPrev').innerHTML = `${fd >= 0 ? '▲ +' + fd + '%' : '▼ ' + fd + '%'} vs last week (${fmt(D.stats.prev_points)})`;
+document.getElementById('sPrev').className = 's ' + (fd >= 0 ? 'up' : 'down');
+
+// --- weekly charts (separate): points bars + chests bars ---
+const pm = Math.max(...D.perf.map(p=>p.points));
+const cmc = Math.max(...D.perf.map(p=>p.chests));
+function weeklyBars(el, key, max, color, labelFmt) {
+  el.innerHTML = D.perf.map(p=>
+    `<div class="col"><b>${labelFmt(p[key])}</b><i style="height:${Math.round(p[key]/max*100)}%;background:${color}"></i><span>${p.w}</span></div>`).join('');
+}
+weeklyBars(document.getElementById('perfP'), 'points', pm, 'linear-gradient(180deg,var(--gold),var(--gold2))', v=>fmt(v/1000)+'k');
+weeklyBars(document.getElementById('perfC'), 'chests', cmc, 'linear-gradient(180deg,#5b8db8,#3f6a92)', v=>fmt(v));
+
+// --- leaderboard table: full roster + live search ---
+document.getElementById('lb').innerHTML =
+  `<thead><tr><th>#</th><th>Name</th><th class="num">Points</th><th class="num">Chests</th></tr></thead><tbody>` +
+  D.leaderboard.map((r,i)=>
+    `<tr data-name="${r.name.toLowerCase()}"><td class="rank">${i+1}</td><td>${r.name}</td><td class="num pts">${fmt(r.points)}</td><td class="num ch">${fmt(r.chests)}</td></tr>`).join('') +
+  `</tbody>`;
+const lbRows = [...document.querySelectorAll('#lb tbody tr')];
+document.getElementById('lbCnt').textContent = `${D.leaderboard.length} players`;
+function filterLB(q) {
+  q = q.trim().toLowerCase();
+  let shown = 0;
+  lbRows.forEach(tr => {
+    const ok = !q || tr.dataset.name.includes(q);
+    tr.classList.toggle('hidden', !ok);
+    if (ok) shown++;
+  });
+  document.getElementById('lbCnt').textContent = q ? `${shown} match(es)` : `${D.leaderboard.length} players`;
+}
+
+// --- per-category table ---
+const cats = ['Common','Citadel','Rare','Epic','Heroic'];
+const maxN = 5;
+let th = '<tr>' + cats.map(c=>`<th>${c}</th>`).join('') + '</tr>';
+let rowsHtml = '';
+for (let r = 0; r < maxN; r++) {
+  rowsHtml += '<tr>' + cats.map(c => {
+    const p = D.cat_top[c][r];
+    return `<td>${p ? `${r+1}. <b>${p.name}</b> <span class="n">(${p.n})</span>` : '—'}</td>`;
+  }).join('') + '</tr>';
+}
+document.getElementById('cattab').innerHTML = `<table class="cat"><thead>${th}</thead><tbody>${rowsHtml}</tbody></table>`;
+
+// --- weekly matrix: 2wk roster x 6 weeks (points gold / chests blue) ---
+// Any week column in either block sorts the table: click once for high-to-low, again for
+// low-to-high, a third time to return to the roster's own order. Missing weeks (·) sort as
+// zero but always sit at the bottom of a high-to-low sort, so a blank never looks like a
+// result. Names break ties so equal figures keep a stable, readable order.
+const mw = D.matrix[0].weeks.map(w => w.w);
+let mxSort = null;   // { kind: 'pts' | 'chests', i: index into weeks, dir: 1 | -1 }
+
+// The clan's weekly bar, applied flat to every week INCLUDING the one in progress. Early in a
+// week that means a lot of red, which is the point: it fills in as the week runs and the same
+// column turns green on its own. Deliberately not prorated -- a moving target is a target
+// nobody can read at a glance.
+const WEEK_TARGET = 8000;
+function mxTargetFor() {
+  return WEEK_TARGET;
+}
+function mxUnder(r, i) {
+  const w = r.weeks[i] || {};
+  return w.pts > 0 && w.pts < mxTargetFor(i);
+}
+// Weeks a player missed the bar, counting only completed weeks: the week in progress has not
+// been missed yet, it is being played.
+function mxUnderCount(r) {
+  let n = 0;
+  for (let i = 0; i < mw.length - 1; i++) if (mxUnder(r, i)) n++;
+  return n;
+}
+
+function mxCell(r, kind, i) {
+  if (kind === 'under') return mxUnderCount(r);
+  const w = r.weeks[i] || {};
+  return (kind === 'pts' ? w.pts : w.chests) || 0;
+}
+
+function renderMatrix() {
+  const rows = D.matrix.slice();
+  if (mxSort) {
+    rows.sort((a, b) => {
+      const av = mxCell(a, mxSort.kind, mxSort.i), bv = mxCell(b, mxSort.kind, mxSort.i);
+      if (!av !== !bv) return av ? -1 : 1;              // blanks last in both directions
+      const d = (av - bv) * mxSort.dir;
+      return d || a.name.localeCompare(b.name);
+    });
+  }
+
+  const cls = (kind, i) => {
+    const on = mxSort && mxSort.kind === kind && mxSort.i === i;
+    return 'srt ' + (kind === 'pts' ? 'ptsH' : 'chsH') + (on ? (mxSort.dir === -1 ? ' on-desc' : ' on-asc') : '');
+  };
+  const ths = (kind) => mw.map((w, i) =>
+    `<th class="${cls(kind, i)}" data-kind="${kind}" data-i="${i}" role="button" tabindex="0"
+         title="Sort by ${kind === 'pts' ? 'points' : 'chests'} in ${w}">${w}</th>`).join('');
+
+  const underOn = mxSort && mxSort.kind === 'under';
+  const underCls = 'srt underH' + (underOn ? (mxSort.dir === -1 ? ' on-desc' : ' on-asc') : '');
+  const head = `<thead><tr><th></th><th class="grHP" colspan="${mw.length}">Points</th>` +
+    `<th class="grHC" colspan="${mw.length}">Chest Count (valid)</th>` +
+    `<th class="grHU">Target</th></tr>` +
+    `<tr><th>Name</th>${ths('pts')}${ths('chests')}` +
+    `<th class="${underCls}" data-kind="under" data-i="0" role="button" tabindex="0"
+         title="Weeks below the ${WEEK_TARGET} point target (completed weeks only)">Weeks under</th></tr></thead>`;
+
+  const body = rows.map(r => {
+    const n = mxUnderCount(r);
+    const nCls = n === 0 ? 'clean' : 'hit';
+    return `<tr><td class="nm">${r.name}</td>` +
+      r.weeks.map((w, i) => {
+        if (!w.pts) return `<td class="pts none">·</td>`;
+        return `<td class="pts${mxUnder(r, i) ? ' under' : ''}">${fmt(w.pts)}</td>`;
+      }).join('') +
+      r.weeks.map(w => `<td class="chs${w.chests ? '' : ' none'}">${w.chests ? fmt(w.chests) : '·'}</td>`).join('') +
+      `<td class="under-count ${nCls}" data-v="${n}">${n || '—'}</td>` +
+      `</tr>`;
+  }).join('');
+
+  document.getElementById('mx').innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+function mxSortBy(kind, i) {
+  if (!mxSort || mxSort.kind !== kind || mxSort.i !== i) mxSort = { kind: kind, i: i, dir: -1 };
+  else if (mxSort.dir === -1) mxSort.dir = 1;
+  else mxSort = null;
+  renderMatrix();
+}
+
+const mxTable = document.getElementById('mx');
+mxTable.addEventListener('click', ev => {
+  const th = ev.target.closest('th.srt');
+  if (th) mxSortBy(th.dataset.kind, Number(th.dataset.i));
+});
+mxTable.addEventListener('keydown', ev => {
+  const th = ev.target.closest('th.srt');
+  if (th && (ev.key === 'Enter' || ev.key === ' ')) {
+    ev.preventDefault();
+    mxSortBy(th.dataset.kind, Number(th.dataset.i));
+  }
+});
+renderMatrix();
+
+// --- chest types ---
+const tm = Math.max(...D.types.map(t=>t.n));
+document.getElementById('types').innerHTML = D.types.map(t=>
+  `<div class="row"><span class="name">${t.t}</span><div class="bar"><i style="width:${Math.round(t.n/tm*100)}%"></i></div>
+   <span class="val"><b>${fmt(t.n)}</b></span></div>`).join('');
+
+// --- G levels + unknowns ---
+document.getElementById('gdist').innerHTML = D.g_dist.map(g=>
+  `<div class="gcard"><span class="g">${g.g === 'Unknown' ? 'Unknown (XXX)' : 'G' + g.g}</span><span class="n">${g.n}</span></div>`).join('');
+document.getElementById('unknowns').innerHTML = D.unknowns.map(n=>`<span class="chip">${n}</span>`).join('') ||
+  '<p style="color:var(--gold)">None — everyone reported!</p>';
+
+// ================================================================== Excel export
+// A real .xlsx written in the page: store-only zip, inline strings, one sheet, no library and no
+// network — the export has to work on a phone with the page cached and nothing else reachable.
+function xlsCrc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    let c = (crc ^ bytes[i]) & 0xFF;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    crc = c ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function xlsCol(i) {
+  let s = '', n = i + 1;
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1 - m) / 26); }
+  return s;
+}
+function xlsEsc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// A one-sheet workbook; row 0 is the header (bold, frozen, autofiltered) and numbers stay numbers.
+function xlsxBytes(rows, sheetName) {
+  const nCols = rows.reduce((m, r) => Math.max(m, r.length), 1);
+  const widths = [];
+  for (let c = 0; c < nCols; c++) {
+    let w = 9;
+    for (const r of rows) if (r[c] != null && r[c] !== '') w = Math.max(w, String(r[c]).length + 2);
+    widths.push(Math.min(38, w));
+  }
+  const sheetRows = rows.map((r, ri) => {
+    const cells = [];
+    for (let ci = 0; ci < r.length; ci++) {
+      const v = r[ci];
+      if (v === null || v === undefined || v === '') continue;
+      const ref = xlsCol(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+      if (typeof v === 'number' && isFinite(v)) cells.push(`<c r="${ref}"${st}><v>${v}</v></c>`);
+      else cells.push(`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xlsEsc(v)}</t></is></c>`);
+    }
+    return `<row r="${ri + 1}">${cells.join('')}</row>`;
+  }).join('');
+  const freeze = rows.length > 1
+    ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+    : `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<dimension ref="A1:${xlsCol(nCols - 1)}${rows.length}"/>` + freeze +
+    `<sheetFormatPr defaultRowHeight="15"/>` +
+    `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` +
+    `<sheetData>${sheetRows}</sheetData>` +
+    `<autoFilter ref="A1:${xlsCol(nCols - 1)}${rows.length}"/>` +
+    `</worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/></font></fonts>` +
+    `<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>` +
+    `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
+    `<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+    `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>` +
+    `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>` +
+    `</styleSheet>`;
+  const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
+    `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+    `<sheets><sheet name="${xlsEsc(sheetName).replace(/[\[\]:*?\/\\]/g, '-').slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
+    `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+    `</Relationships>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
+    `</Relationships>`;
+  const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+    `<Default Extension="xml" ContentType="application/xml"/>` +
+    `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+    `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+    `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+    `</Types>`;
+
+  const enc = new TextEncoder();
+  const parts = [
+    { name: '[Content_Types].xml', data: enc.encode(types) },
+    { name: '_rels/.rels', data: enc.encode(rootRels) },
+    { name: 'xl/workbook.xml', data: enc.encode(workbook) },
+    { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(wbRels) },
+    { name: 'xl/styles.xml', data: enc.encode(styles) },
+    { name: 'xl/worksheets/sheet1.xml', data: enc.encode(sheet) },
+  ];
+  const u16 = n => [n & 255, (n >> 8) & 255];
+  const u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  const out = [], central = [];
+  let offset = 0, cdSize = 0;
+  for (const p of parts) {
+    const nb = Array.from(enc.encode(p.name));
+    const crc = xlsCrc32(p.data), size = p.data.length;
+    const local = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(crc), u32(size), u32(size), u16(nb.length), u16(0), nb);
+    for (const b of local) out.push(b);
+    for (const b of p.data) out.push(b);
+    const cen = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(crc), u32(size), u32(size), u16(nb.length), u16(0), u16(0), u16(0), u16(0),
+      u32(0), u32(offset), nb);
+    central.push(cen);
+    offset += local.length + size;
+  }
+  for (const c of central) { for (const b of c) out.push(b); cdSize += c.length; }
+  for (const b of [].concat(u32(0x06054b50), u16(0), u16(0), u16(parts.length), u16(parts.length),
+    u32(cdSize), u32(offset), u16(0))) out.push(b);
+  return new Uint8Array(out);
+}
+
+// A table -> the rows the exporter writes. Group headers with a colspan repeat their label so
+// the spreadsheet's own filter and sort still see a filled header row.
+function cellValue(cell) {
+  if (cell.dataset.v !== undefined) return Number(cell.dataset.v);
+  const txt = cell.textContent.replace(/\s+/g, ' ').trim();
+  if (txt === '·' || txt === '—') return '';
+  const num = txt.replace(/,/g, '');
+  return (num !== '' && /^-?\d+(\.\d+)?$/.test(num)) ? Number(num) : txt;
+}
+// A block of <tr> as a filled grid: colspan and rowspan both expand, so the rowspan-2 "Total"
+// header lands in its own column instead of shifting the level headers one place left.
+function gridFrom(trs) {
+  const grid = [];
+  trs.forEach((tr, r) => {
+    grid[r] = grid[r] || [];
+    let c = 0;
+    for (const cell of tr.children) {
+      while (grid[r][c] !== undefined) c++;
+      const cs = Number(cell.getAttribute('colspan') || 1);
+      const rs = Number(cell.getAttribute('rowspan') || 1);
+      const v = cellValue(cell);
+      for (let dr = 0; dr < rs; dr++) {
+        grid[r + dr] = grid[r + dr] || [];
+        for (let dc = 0; dc < cs; dc++) grid[r + dr][c + dc] = v;
+      }
+      c += cs;
+    }
+  });
+  return grid;
+}
+function tableRows(tbl) {
+  const head = gridFrom([...tbl.tHead.rows]);
+  const out = [];
+  if (head.length > 1) {
+    const n = Math.max(...head.map(h => h.length));
+    const joined = [];
+    for (let c = 0; c < n; c++) {
+      const parts = [];
+      for (const h of head) if (h[c] !== '' && h[c] != null && !parts.includes(h[c])) parts.push(h[c]);
+      joined.push(parts.join(' · '));
+    }
+    out.push(joined);
+  } else if (head.length) out.push(head[0]);
+  return out.concat(gridFrom([...tbl.tBodies[0].rows]));
+}
+function downloadXlsx(rows, filename, sheetName) {
+  const blob = new Blob([xlsxBytes(rows, sheetName)],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button.xbtn');
+  if (!b) return;
+  const el = document.getElementById(b.dataset.xls);
+  const tbl = el && (el.tagName === 'TABLE' ? el : el.querySelector('table'));
+  if (!tbl) return;
+  if (b.dataset.xls === 'evt' && !(D.events && D.events.length)) return;
+  const sheet = b.dataset.xls === 'evt' ? 'Event - ' + D.events[evIdx].label : (b.dataset.sheet || b.dataset.xls);
+  const stem = b.dataset.xls === 'evt' ? 'event-' + D.events[evIdx].key : (b.dataset.stem || b.dataset.xls);
+  downloadXlsx(tableRows(tbl), `hom-${stem}-${D.generated}.xlsx`, sheet);
+});
+
+// ================================================================== event insights
+// One tab per event, same sortable shape as the weekly matrix. The build hands over the column
+// model with the values, so the table, the sort and the export can never disagree.
+let evIdx = 0, evSort = null;
+try { const s = Number(localStorage.getItem('homEvent')); if (s >= 0 && s < D.events.length) evIdx = s; } catch (e) {}
+
+const evMonth = d => {
+  const p = d.split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+const evSpan = (a, b) => a === b ? evMonth(a) : evMonth(a) + '–' + evMonth(b);
+
+function renderEvPills() {
+  document.getElementById('evPills').innerHTML = D.events.map((e, i) =>
+    `<button class="ev-pill${i === evIdx ? ' on' : ''}" data-i="${i}" role="tab"
+             aria-selected="${i === evIdx}"><b>${e.label}</b><i>${e.participants}</i></button>`).join('');
+}
+
+function renderEvent() {
+  const E = D.events[evIdx];
+  if (!E) return;
+  const rows = E.rows.slice();
+  if (evSort) {
+    rows.sort((a, b) => {
+      const d = (a.v[evSort.i] - b.v[evSort.i]) * evSort.dir;
+      return d || a.n.localeCompare(b.n);
+    });
+  }
+
+  const topLv = E.levels.length ? E.levels[E.levels.length - 1] : 0;
+  const lvCols = E.cols.length - 1;                       // every column after Total is a level
+  const th = (label, i, title) => {
+    const on = evSort && evSort.i === i;
+    const cls = 'srt' + (on ? (evSort.dir === -1 ? ' on-desc' : ' on-asc') : '');
+    return `<th class="${cls}" data-i="${i}" role="button" tabindex="0" title="${title}">${label}</th>`;
+  };
+  // Total is one column, so it spans both header rows; the level columns sit under their banner.
+  const head = lvCols
+    ? `<thead><tr><th></th>` +
+      `<th class="srt${evSort && evSort.i === 0 ? (evSort.dir === -1 ? ' on-desc' : ' on-asc') : ''}" ` +
+      `rowspan="2" data-i="0" role="button" tabindex="0" title="Sort by Total">${E.cols[0]}</th>` +
+      `<th class="grHP" colspan="${lvCols}">Chests by level</th></tr>` +
+      `<tr><th>Name</th>` + E.cols.slice(1).map((c, j) => th(c, j + 1, `Sort by chests at level ${c}`)).join('') +
+      `</tr></thead>`
+    : `<thead><tr><th>Name</th>${th(E.cols[0], 0, 'Sort by Total')}</tr></thead>`;
+
+  const body = rows.map(r =>
+    `<tr><td class="nm">${r.n}</td>` + r.v.map((v, i) =>
+      i === 0
+        ? `<td class="pts" data-v="${v}">${fmt(v)}</td>`
+        : (v ? `<td class="chs" data-v="${v}">${fmt(v)}</td>` : `<td class="chs none" data-v="${v}">·</td>`)
+    ).join('') + `</tr>`).join('');
+
+  document.getElementById('evt').innerHTML = head + `<tbody>${body}</tbody>`;
+
+  document.getElementById('evStats').innerHTML =
+    `<span><b>${E.participants}</b> participants</span>` +
+    `<span><b>${fmt(E.chests)}</b> chests</span>` +
+    `<span>window <b>${evSpan(E.from, E.to)}</b> · ${E.days} day${E.days === 1 ? '' : 's'}</span>` +
+    (E.levels.length ? `<span>levels <b>${E.levels[0]}–${topLv}</b></span>` : '') +
+    (E.prev ? `<span>previous run <b>${evSpan(E.prev.from, E.prev.to)}</b> · ${E.prev.participants} players · ${fmt(E.prev.chests)} chests</span>` : '');
+
+  document.getElementById('evNote').textContent =
+    'Window = the newest run of consecutive days this event appears in the chest log. ' +
+    (E.levels.length
+      ? 'Total is the sum of the level columns. Columns sort like the weekly table — click once for high-to-low, again to reverse, a third time for roster order.'
+      : 'Levels are not recorded in the log for this event, so the table counts chests only. Every column sorts.');
+
+  const ab = E.absent || [];
+  const cap = 18;
+  document.getElementById('evAbsent').innerHTML = ab.length
+    ? `<div class="ev-note" style="margin:0">Roster ${E.roster} — no chest logged in this event (${ab.length}):</div>` +
+      `<div class="chips">` + ab.slice(0, cap).map(n => `<span class="chip">${n}</span>`).join('') +
+      (ab.length > cap ? `<span class="chip" title="${ab.slice(cap).join(', ')}">+${ab.length - cap} more</span>` : '') +
+      `</div>`
+    : `<div class="ev-note" style="margin:0">Every roster name logged at least one chest in this event.</div>`;
+}
+
+function evSortBy(i) {
+  if (!evSort || evSort.i !== i) evSort = { i: i, dir: -1 };
+  else if (evSort.dir === -1) evSort.dir = 1;
+  else evSort = null;
+  renderEvent();
+}
+const evtEl = document.getElementById('evt');
+evtEl.addEventListener('click', ev => {
+  const th = ev.target.closest('th.srt');
+  if (th) evSortBy(Number(th.dataset.i));
+});
+evtEl.addEventListener('keydown', ev => {
+  const th = ev.target.closest('th.srt');
+  if (th && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); evSortBy(Number(th.dataset.i)); }
+});
+document.getElementById('evPills').addEventListener('click', ev => {
+  const p = ev.target.closest('.ev-pill');
+  if (!p) return;
+  evIdx = Number(p.dataset.i);
+  evSort = null;
+  try { localStorage.setItem('homEvent', evIdx); } catch (e) {}
+  renderEvPills();
+  renderEvent();
+});
+
+if (D.events && D.events.length) { renderEvPills(); renderEvent(); }
+else { document.getElementById('evPanel').style.display = 'none'; }
+</script>
+</body>
+</html>

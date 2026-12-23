@@ -1,0 +1,4 @@
+# The sheet is ~11 MB and changes every night: in git it was ~4 GB/year of history for no
+# benefit. Rollback lives in ./snapshots instead (rolling 7 days, written by the nightly build).
+HOM.xlsx
+snapshots/
