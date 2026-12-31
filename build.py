@@ -33,6 +33,9 @@ for r in ws.iter_rows(min_row=2, values_only=True):
         continue
     rows.append(r[:12])
 cd = pd.DataFrame(rows, columns=["Date", "Clanmate", "ChestName", "ChestLevel", "ChestType", "week", "Type1", "Type2", "Points", "Valid", "name", "CorrName"])
+# A clanmate missing from the ClanMates tab makes the sheet's CorrName VLOOKUP cache an
+# Excel error (#N/A). An error is not a name: treat it like a blank and use the raw Clanmate.
+cd.loc[cd["CorrName"].astype(str).str.startswith("#"), "CorrName"] = None
 cd["Clanmate"] = cd["CorrName"].fillna(cd["Clanmate"])
 cd["Date"] = pd.to_datetime(cd["Date"], errors="coerce")
 cd["Points"] = pd.to_numeric(cd["Points"], errors="coerce").fillna(0)
