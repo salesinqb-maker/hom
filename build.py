@@ -15,8 +15,11 @@ for _m in (
     warnings.filterwarnings("ignore", message=_m)
 
 def excel_weeknum(d):
-    """Excel WEEKNUM(serial,1): weeks start SUNDAY, week 1 = week containing Jan 1 (matches their ChestData formula)."""
+    """Excel WEEKNUM(serial,1): weeks start SUNDAY, week 1 = week containing Jan 1 (matches their ChestData formula).
+    Number the week by the SUNDAY that starts it, so a week straddling New Year keeps one number:
+    Dec 27 2026 – Jan 2 2027 is W53 throughout (Jan 1–2 used to come out as W1 on their own)."""
     d = d.date() if hasattr(d, "date") else d
+    d = d - timedelta(days=(d.weekday() + 1) % 7)  # the Sunday that starts this week
     jan1 = datetime(d.year, 1, 1).date()
     sunday0 = jan1 - timedelta(days=(jan1.weekday() + 1) % 7)
     return 1 + (d - sunday0).days // 7
